@@ -1,6 +1,6 @@
 # HummingProxy
 
-> **License:** Original HummingEngine code and interface are covered by the [HummingbirdTech Restricted Use License (HRUL) v1.0](LICENSE). Third-party engines and transports retain their own licenses; see [LICENSES.md](LICENSES.md). Public source visibility does not grant permission to reuse, modify, deploy, or redistribute original HummingEngine material.
+> **License:** Original HummingEngine code and interface are covered by the [HummingbirdTech Restricted Use License (HRUL) v1.1](LICENSE). Third-party engines and transports retain their own licenses; see [LICENSES.md](LICENSES.md). Source-only forks and edited repositories are allowed with prominent credit. Public deployment, packaged distribution, and commercial or organizational use require prior written permission.
 
 
 Scramjet 1.1.0 and BareMux 2.x with a TypeScript Fastify server. Additionally, experimental support for Scramjet 2.X has been added.
