@@ -206,12 +206,12 @@
   align-items:center !important;
   justify-content:center !important;
   position:relative !important;
-  width:100% !important;
-  max-width:100% !important;
+  width:min(1400px,100%) !important;
+  max-width:1400px !important;
   min-width:0 !important;
-  min-height:calc(100dvh - 104px) !important;
+  min-height:calc(100dvh - 125px) !important;
   height:auto !important;
-  margin:0 !important;
+  margin:0 auto !important;
   padding:16px 10px 10px !important;
   overflow-x:clip !important;
   overflow-y:visible !important;
