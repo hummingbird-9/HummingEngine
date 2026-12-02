@@ -1,6 +1,8 @@
 (() => {
 'use strict';
 const $ = id => document.getElementById(id);
+const appRoot=document.getElementById('hummingProxyApp');
+const directIntegrated=Boolean(appRoot);
 const defaults = {engine:'google',transport:'epoxy',adblock:false,tor:false,bookmarksVisible:true,scramjetVersion:'2',autoFallback:true,theme:'classic',colorA:'#0a2e0a',colorB:'#1a5d1a',accent:'#90e4c1',newTabBackground:'',pageBackground:'',wallpaperDim:30,rounding:12,font:'Segoe UI',motion:true,buttonColor:'#205b35',buttonTextColor:'#e0f7e0',buttonSize:'normal',buttonStyle:'glass',buttonHover:true,pathSearch:false,proxyOnly:false,historyEnabled:false,customTabTitle:'',customFavicon:''};
 const read = (key, fallback) => {try {return JSON.parse(localStorage.getItem(key)) ?? fallback;} catch {return fallback;}};
 const settings = {...defaults,...read('hummingproxy-settings',{})};
@@ -38,7 +40,7 @@ if(isPagesHost&&!read('hummingproxy-pages-scramjet2-default-v2',false)){
   persist();
 }
 const proxyOnlyMode = () => settings.proxyOnly===true || searchPresentation;
-document.documentElement.classList.toggle('proxy-only',proxyOnlyMode());
+(appRoot||document.documentElement).classList.toggle('proxy-only',proxyOnlyMode());
 const saveData = () => {try {localStorage.setItem('hummingproxy-bookmarks',JSON.stringify(bookmarks));localStorage.setItem('hummingproxy-tabs',JSON.stringify(tabs.map(t=>({id:t.id,url:t.url,title:t.title,icon:t.icon,history:settings.historyEnabled?t.history.slice(-25):[],index:settings.historyEnabled?t.index:-1}))));} catch {}};
 let bookmarks=read('hummingproxy-bookmarks',[]).filter(x=>x && typeof x.url==='string').slice(0,60);
 let tabs=[], current=null, scramjet=null, mux=null, v2Controller=null, ready=false, torEndpoint='', activeTransport='', loadTimeout=0, booting=false, pendingSearch=null;
@@ -48,14 +50,59 @@ let fallbackV2=false, fallbackV1=false, fallbackStatic=false, fallbackReason='',
 let staticWisp='wss://anura.pro/wisp/';
 const hexColor = (value,fallback) => /^#[0-9a-f]{6}$/i.test(value||'')?value:fallback;
 const safeImage = value => {try {if(!value)return '';const u=new URL(value);return ['https:','http:'].includes(u.protocol)?u.href:'';}catch{return '';}};
+function readDirectSiteAppearance(){
+  if(!directIntegrated)return null;
+  try{
+    const body=document.body;
+    const bodyStyle=getComputedStyle(body);
+    const rootStyle=getComputedStyle(document.documentElement);
+    const image=bodyStyle.backgroundImage;
+    const pageBackground=image&&image!=='none'?image:bodyStyle.backgroundColor;
+    if(!pageBackground||pageBackground==='rgba(0, 0, 0, 0)')return null;
+    const declaredBackground=bodyStyle.getPropertyValue('--page-bg').trim();
+    const baseMatch=declaredBackground.match(/#[0-9a-f]{3,8}/i);
+    const baseColor=bodyStyle.getPropertyValue('--liquid-base').trim()||baseMatch?.[0]||'#30363b';
+    const backgroundStyle=['gradient','flat','liquid'].find(style=>body.classList.contains('background-style-'+style))||'gradient';
+    const background=['classic','forest','midnight','slate','sunrise','ocean','charcoal','lavender','sand','paper','plain','custom'].find(name=>body.classList.contains('background-'+name))||'charcoal';
+    return {
+      baseColor,
+      accent:rootStyle.getPropertyValue('--accent').trim()||'#A1FCA7',
+      background,
+      backgroundStyle,
+      pageBackground,
+      backgroundSize:bodyStyle.backgroundSize||(backgroundStyle==='gradient'?'320% 320%':'cover'),
+      backgroundPosition:bodyStyle.backgroundPosition||(backgroundStyle==='gradient'?'0% 48%':'center center'),
+      backgroundRepeat:bodyStyle.backgroundRepeat||'no-repeat'
+    };
+  }catch{return null;}
+}
+function syncDirectSiteAppearance(){
+  if(!directIntegrated)return;
+  const appearance=readDirectSiteAppearance();
+  if(!appearance)return;
+  const root=appRoot;
+  root.dataset.appearanceSource='website';
+  root.dataset.siteBackgroundStyle=appearance.backgroundStyle;
+  root.dataset.siteBackgroundMotion='off';
+  root.style.setProperty('--site-theme-base',appearance.baseColor);
+  root.style.setProperty('--site-page-background',appearance.pageBackground);
+  root.style.setProperty('--site-page-background-size',appearance.backgroundSize);
+  root.style.setProperty('--site-page-background-position',appearance.backgroundPosition);
+  root.style.setProperty('--site-page-background-repeat',appearance.backgroundRepeat);
+  root.style.setProperty('--color-a',appearance.baseColor);
+  root.style.setProperty('--color-b',appearance.baseColor);
+  root.style.setProperty('--accent',appearance.accent);
+}
 function applyAppearance(){
-  const root=document.documentElement;
+  const root=appRoot||document.documentElement;
   root.classList.toggle('proxy-only',proxyOnlyMode());
-  document.title=searchPresentation?'Google':(String(settings.customTabTitle||'').trim()||'HummingProxy').slice(0,80);
-  let favicon=document.querySelector('link[data-custom-favicon]');
-  if(!favicon){favicon=document.createElement('link');favicon.rel='icon';favicon.setAttribute('data-custom-favicon','');document.head.append(favicon);}
-  const iconUrl=safeImage(settings.customFavicon);
-  favicon.href=searchPresentation?'https://www.google.com/favicon.ico':(iconUrl||appPath('/favicon.ico'));
+  if(!directIntegrated){
+    document.title=searchPresentation?'Google':(String(settings.customTabTitle||'').trim()||'HummingProxy').slice(0,80);
+    let favicon=document.querySelector('link[data-custom-favicon]');
+    if(!favicon){favicon=document.createElement('link');favicon.rel='icon';favicon.setAttribute('data-custom-favicon','');document.head.append(favicon);}
+    const iconUrl=safeImage(settings.customFavicon);
+    favicon.href=searchPresentation?'https://www.google.com/favicon.ico':(iconUrl||appPath('/favicon.ico'));
+  }
   root.style.setProperty('--color-a',hexColor(settings.colorA,'#0a2e0a'));
   root.style.setProperty('--color-b',hexColor(settings.colorB,'#1a5d1a'));
   root.style.setProperty('--accent',hexColor(settings.accent,'#90e4c1'));
@@ -70,10 +117,15 @@ function applyAppearance(){
   root.dataset.buttonStyle=['glass','solid','outline'].includes(settings.buttonStyle)?settings.buttonStyle:'glass';
   root.classList.toggle('no-button-hover',settings.buttonHover===false);
   root.classList.toggle('no-motion',settings.motion===false);
+  syncDirectSiteAppearance();
 }
 const themes={classic:['#0a2e0a','#1a5d1a','#90e4c1'],ocean:['#071c37','#145c7d','#83e4ff'],sunset:['#321422','#93465c','#ffcc94'],purple:['#1e123a','#57388e','#d3b3ff'],midnight:['#0c111b','#283449','#b4d1ff'],forest:['#112b20','#336a47','#b3f0b5']};
 function syncAppearanceControls(){for(const id of ['theme','colorA','colorB','accent','newTabBackground','pageBackground','wallpaperDim','rounding','font','buttonColor','buttonTextColor','buttonSize','buttonStyle'])if($(id))$(id).value=settings[id];$('motion').checked=settings.motion!==false;if($('buttonHover'))$('buttonHover').checked=settings.buttonHover!==false;}
 applyAppearance();
+if(directIntegrated){
+  setInterval(syncDirectSiteAppearance,300);
+  window.addEventListener('hummingbird-settings-updated',syncDirectSiteAppearance);
+}
 const diagnosticEvents=[];
 const logDiagnostic=(kind,detail='')=>{diagnosticEvents.push({time:new Date().toISOString(),kind,detail:String(detail).slice(0,250)});if(diagnosticEvents.length>35)diagnosticEvents.shift();};
 window.addEventListener('error',event=>logDiagnostic('page error',event.message||'unknown'));
@@ -116,19 +168,20 @@ function setLoadPhase(percent,detail=''){
 }
 const searchUrls = {google:q=>`https://www.google.com/search?igu=1&q=${encodeURIComponent(q)}`,duckduckgo:q=>`https://duckduckgo.com/?q=${encodeURIComponent(q)}`,firefox:q=>`https://www.google.com/search?igu=1&q=${encodeURIComponent(q)}`};
 function iframeEntryBase(pathname=location.pathname){
-  // If already on a /search route, strip only that suffix. Otherwise, when
-  // embedded, treat the current document path as the iframe's own entry path.
+  // The integrated page is its own search entry point.
+  if(directIntegrated)return pathname;
   const searchMatch=pathname.match(/^(.*)\/search\/?$/i);
   if(searchMatch)return searchMatch[1]||'';
   if(window.top!==window)return pathname==='/'?'':pathname.replace(/\/+$/,'');
   // Also allow a custom HTML entry filename when the app is opened directly.
   return /\.html?$/i.test(pathname)?pathname.replace(/\/+$/,''):'';
 }
-function searchRoutePath(){const base=iframeEntryBase();return base?base+'/search':appPath('/search');}
+function searchRoutePath(){if(directIntegrated)return location.pathname;const base=iframeEntryBase();return base?base+'/search':appPath('/search');}
 function isSearchEntryPath(pathname=location.pathname){return /(?:^|\/)search\/?$/i.test(pathname);}
 function updateCustomSearchUrl(){
-  const input=$('customSearchUrl');if(input)input.value=location.origin+appPath('/search?q=%s');
-  const iframeInput=$('iframeSearchUrl');if(iframeInput)iframeInput.value=location.origin+searchRoutePath()+'?q=%s';
+  const target=directIntegrated?location.origin+location.pathname+'?q=%s':location.origin+appPath('/search?q=%s');
+  const input=$('customSearchUrl');if(input)input.value=target;
+  const iframeInput=$('iframeSearchUrl');if(iframeInput)iframeInput.value=directIntegrated?target:location.origin+searchRoutePath()+'?q=%s';
 }
 function resolveUrl(input) {
   const v=input.trim();
@@ -568,7 +621,7 @@ async function init(){
     const openTarget=params.get('open');
     if(openTarget){
       const destination=popupDestination(openTarget,location.href);
-      history.replaceState(null,'',appPath('/')+location.hash);
+      history.replaceState(null,'',(directIntegrated?location.pathname:appPath('/'))+location.hash);
       if(destination)pendingSearch={input:destination,push:true};
     }else if(query!==null&&query.trim()&&(isSearchRoute||isEmbedded||iframeBase||settings.pathSearch||searchPresentation)){
       const cleanPath=iframeBase||appPath('/');
@@ -684,6 +737,7 @@ async function diagnosticsText(){
     'Proxy-only mode: '+Boolean(proxyOnlyMode()),
     'Custom search URL: '+location.origin+appPath('/search?q=%s'),
     'Embedded: '+(window.top!==window),
+    'Direct HummingWeb mount: '+directIntegrated,
     'Secure context: '+window.isSecureContext,
     'Preferred engine: '+(settings.scramjetVersion==='static'?'Static Scramjet':'Scramjet '+settings.scramjetVersion),
     'Active engine: '+(runtimeEngine?'Scramjet '+runtimeEngine:'none'),
