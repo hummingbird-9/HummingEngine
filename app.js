@@ -474,6 +474,15 @@ async function navigate(input,push=true){
   }catch(e){logDiagnostic('navigation error',e.message||e);loading(false);tab.busy=false;status('Navigation failed: '+String(e.message||e).slice(0,130));showRecovery('Navigation failed: '+(e.message||String(e))+' Try reloading the proxy or switching engines.');}
 }
 async function refreshTor(){
+  // GitHub Pages is static and has no /api/config endpoint; avoid a noisy 404.
+  if(isPagesHost){
+    torEndpoint='';
+    if(settings.tor){settings.tor=false;activeTransport='';persist();}
+    $('tor').disabled=true;
+    $('tor').checked=false;
+    $('torNote').textContent='Tor requires the optional server backend and is unavailable on GitHub Pages.';
+    return;
+  }
   try{
     const response=await fetch(appPath('/api/config'),{cache:'no-store'});if(!response.ok)throw Error('Backend unavailable');
     const c=await response.json();torEndpoint=c.torAvailable?(c.torWispUrl==='__LOCAL_TOR__'?`${location.protocol==='https:'?'wss:':'ws:'}//${location.host}/tor-wisp/`:c.torWispUrl):'';
