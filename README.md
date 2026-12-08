@@ -3,7 +3,7 @@
 > **License:** Original HummingEngine code and interface are covered by the [HummingbirdTech Restricted Use License (HRUL) v1.2](LICENSE). Third-party engines and transports retain their own licenses; see [LICENSES.md](LICENSES.md). Source-only forks and edited repositories are allowed with prominent credit. Qualifying offline/local-use desktop and mobile builds, installers, executables, and binaries may be distributed with this license and visible credit when they cannot be deployed as a website or public service as distributed. Public web deployment, Web-Deployable Artifacts, and commercial or organizational use require prior written permission.
 
 
-HummingProxy bundles Scramjet 1.1.0 and Scramjet 2.1.0 with their matching controllers, utilities, and transports. Automatic fallback between the two engines remains available.
+HummingProxy bundles the original Scramjet 2.0.67-alpha.2 as its default, Scramjet 2.1.0 as an additional stable-package fallback, and Scramjet 1.1.0 as the final fallback. Each Scramjet 2 build uses its matching controller and utilities.
 
 ## Render deployment with Tor
 
@@ -33,14 +33,16 @@ The project hasn't been tested against Render's live Docker build, third-party w
 
 Public Wisp endpoints can be abused. Do not share a public deployment widely without rate limiting, access controls and outbound abuse prevention.
 
-## Scramjet 2.1.0 engine and fallback
+## Scramjet 2 default and stable fallback
 
-Settings → Scramjet version switches between Scramjet 1.1.0 and Scramjet 2.1.0. When automatic fallback is enabled, a startup failure in the selected engine causes HummingProxy to try the other engine. Changing the selected engine reloads the shell and existing open frames; saved tab addresses and bookmarks are retained.
+The default remains the original **Scramjet 2.0.67-alpha.2** runtime. It is deliberately kept separate from the additional **Scramjet 2.1.0** runtime so adding the stable-package fallback does not silently change the default proxy engine.
 
-Scramjet 2 is bundled from pinned, matching non-prerelease package versions: core 2.1.0, controller 0.1.0, utilities 0.1.0, libcurl transport 2.0.6, and Epoxy transport 3.0.2. It is installed into an isolated `v2/node_modules` directory because its controller and transport packages are not interchangeable with the Scramjet 1.x stack. Its service worker only controls `/v2/` paths. The Pages build verifies every pinned package version and writes the deployed versions to `SCRAMJET_VERSION.txt`.
+Settings → Scramjet version offers the original Scramjet 2 alpha (default), Scramjet 2.1.0 (stable fallback), and Scramjet 1.1.0. With automatic fallback enabled, the default alpha tries Scramjet 2.1.0 next, then Scramjet 1.1.0. Selecting another version changes the fallback order accordingly. Saved tab addresses and bookmarks are retained when changing engines.
 
-Scramjet is still an experimental proxy engine in terms of browser and destination-site compatibility; a non-prerelease package version does not guarantee that every website or browser will work. The build needs npm registry access.
+The alpha runtime uses its own `/v2/` service-worker scope and pinned packages: core 2.0.67-alpha.2, controller 0.0.14, and utilities 0.0.3. The separate 2.1.0 runtime uses its own `/v2-stable/` scope and matching packages: core 2.1.0, controller 0.1.0, and utilities 0.1.0. Both share the pinned libcurl 2.0.6 and Epoxy 3.0.2 transports. Scramjet 1.1.0 remains the final fallback.
 
+The Pages build verifies every pinned package version, stages both Scramjet 2 runtimes locally, and writes the deployed versions to `SCRAMJET_VERSION.txt`. Scramjet's non-prerelease package version does not guarantee compatibility with every browser or destination website. The build needs npm registry access.
+ 
 ## Custom search engine and proxy-only layout
 
 In HummingProxy Settings, enable **Proxy-only mode** to remove the home screen, tab strip, browser toolbar, bookmark bar and HummingProxy page background. The proxied page fills the window, while the Settings and Diagnostics buttons remain available. Disable this option to return to the full HummingProxy interface.
