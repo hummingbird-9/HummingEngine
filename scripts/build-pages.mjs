@@ -99,7 +99,7 @@ const versionManifest = [
   'Scramjet 2 libcurl transport: @mercuryworkshop/libcurl-transport 2.0.6',
   'Scramjet 2 Epoxy transport: @mercuryworkshop/epoxy-transport 3.0.2',
   'Scramjet 2.1.0 is a non-prerelease package version. The proxy engine is still subject to site and browser compatibility.'
-].join('\\n') + '\\n';
+].join('\n') + '\n';
 await writeFile(resolve(output, 'SCRAMJET_VERSION.txt'), versionManifest);
 
 const indexPath = resolve(output, 'index.html');
