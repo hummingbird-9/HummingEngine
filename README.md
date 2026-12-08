@@ -3,7 +3,7 @@
 > **License:** Original HummingEngine code and interface are covered by the [HummingbirdTech Restricted Use License (HRUL) v1.2](LICENSE). Third-party engines and transports retain their own licenses; see [LICENSES.md](LICENSES.md). Source-only forks and edited repositories are allowed with prominent credit. Qualifying offline/local-use desktop and mobile builds, installers, executables, and binaries may be distributed with this license and visible credit when they cannot be deployed as a website or public service as distributed. Public web deployment, Web-Deployable Artifacts, and commercial or organizational use require prior written permission.
 
 
-Scramjet 1.1.0 and BareMux 2.x with a TypeScript Fastify server. Additionally, experimental support for Scramjet 2.X has been added.
+HummingProxy bundles Scramjet 1.1.0 and Scramjet 2.1.0 with their matching controllers, utilities, and transports. Automatic fallback between the two engines remains available.
 
 ## Render deployment with Tor
 
@@ -33,9 +33,13 @@ The project hasn't been tested against Render's live Docker build, third-party w
 
 Public Wisp endpoints can be abused. Do not share a public deployment widely without rate limiting, access controls and outbound abuse prevention.
 
-## Scramjet 2 experimental engine
+## Scramjet 2.1.0 engine and fallback
 
-Settings → Scramjet version switches between the default stable 1.x and experimental 2.x. Changing engines reloads the shell and existing open frames; saved tab addresses and bookmarks are retained. Version 2 is installed into an isolated `v2/node_modules` directory during `npm run build`, because its transport majors and controller are incompatible with 1.x. Its worker only controls `/v2/` paths. The build needs npm registry access. Version 2 has not been end-to-end browser-tested in this release.
+Settings → Scramjet version switches between Scramjet 1.1.0 and Scramjet 2.1.0. When automatic fallback is enabled, a startup failure in the selected engine causes HummingProxy to try the other engine. Changing the selected engine reloads the shell and existing open frames; saved tab addresses and bookmarks are retained.
+
+Scramjet 2 is bundled from pinned, matching non-prerelease package versions: core 2.1.0, controller 0.1.0, utilities 0.1.0, libcurl transport 2.0.6, and Epoxy transport 3.0.2. It is installed into an isolated `v2/node_modules` directory because its controller and transport packages are not interchangeable with the Scramjet 1.x stack. Its service worker only controls `/v2/` paths. The Pages build verifies every pinned package version and writes the deployed versions to `SCRAMJET_VERSION.txt`.
+
+Scramjet is still an experimental proxy engine in terms of browser and destination-site compatibility; a non-prerelease package version does not guarantee that every website or browser will work. The build needs npm registry access.
 
 ## Custom search engine and proxy-only layout
 
