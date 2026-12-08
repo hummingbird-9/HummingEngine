@@ -159,7 +159,7 @@ const versionManifest = [
   'Scramjet 2 stable fallback utilities: @mercuryworkshop/scramjet-utils 0.1.0',
   'Scramjet 2 transports: @mercuryworkshop/libcurl-transport 2.0.6; @mercuryworkshop/epoxy-transport 3.0.2',
   'Scramjet 1 fallback: @mercuryworkshop/scramjet 1.1.0'
-].join('\\n') + '\\n';
+].join('\n') + '\n';
 await writeFile(resolve(output, 'SCRAMJET_VERSION.txt'), versionManifest);
 
 const indexPath = resolve(output, 'index.html');
