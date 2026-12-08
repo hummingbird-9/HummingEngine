@@ -1,2 +1,0 @@
-WISP server URL. Prefer Anura; HummingWeb measures both public relays and selects the faster one.
-WISP URL: wss://anura.pro/
