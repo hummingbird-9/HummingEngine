@@ -43,17 +43,27 @@ for (const file of [
 }
 console.log('Included stable Scramjet 1.1.0 and matching BareMux/transports.');
 
-// Include the pinned Scramjet 2 browser runtime in the static Pages artifact.
+// Include the pinned, non-prerelease Scramjet 2.1.0 runtime in the static Pages artifact.
 const v2Require = createRequire(resolve(root, 'v2/package.json'));
 const v2Dir = name => dirname(v2Require.resolve(name));
 const scramjetPath = v2Require('@mercuryworkshop/scramjet/path').scramjetPath;
-const scramjetPackage = JSON.parse(await readFile(
-  resolve(root, 'v2/node_modules/@mercuryworkshop/scramjet/package.json'),
-  'utf8'
-));
-if (scramjetPackage.version !== '2.0.67-alpha.2') {
-  throw new Error(`Expected Scramjet 2.0.67-alpha.2, found ${scramjetPackage.version}`);
+const expectedV2Packages = {
+  '@mercuryworkshop/scramjet': '2.1.0',
+  '@mercuryworkshop/scramjet-controller': '0.1.0',
+  '@mercuryworkshop/scramjet-utils': '0.1.0',
+  '@mercuryworkshop/libcurl-transport': '2.0.6',
+  '@mercuryworkshop/epoxy-transport': '3.0.2'
+};
+const installedV2Packages = {};
+for (const [name, expectedVersion] of Object.entries(expectedV2Packages)) {
+  const packagePath = resolve(root, 'v2/node_modules', ...name.split('/'), 'package.json');
+  const installed = JSON.parse(await readFile(packagePath, 'utf8'));
+  if (installed.version !== expectedVersion) {
+    throw new Error(`Expected ${name} ${expectedVersion}, found ${installed.version}`);
+  }
+  installedV2Packages[name] = installed;
 }
+const scramjetPackage = installedV2Packages['@mercuryworkshop/scramjet'];
 const runtimeFolders = [
   ['v2-scram', scramjetPath],
   ['v2-controller', v2Dir('@mercuryworkshop/scramjet-controller')],
@@ -77,7 +87,20 @@ for (const file of [
 ]) {
   await readFile(resolve(output, file));
 }
-console.log(`Included Scramjet ${scramjetPackage.version} and matching controller, utils, and transports.`);
+console.log(
+  `Included Scramjet ${scramjetPackage.version}, controller ${expectedV2Packages['@mercuryworkshop/scramjet-controller']}, ` +
+  `utils ${expectedV2Packages['@mercuryworkshop/scramjet-utils']}, and matching transports.`
+);
+const versionManifest = [
+  'Scramjet 1 fallback: @mercuryworkshop/scramjet 1.1.0',
+  'Scramjet 2 core: @mercuryworkshop/scramjet 2.1.0',
+  'Scramjet 2 controller: @mercuryworkshop/scramjet-controller 0.1.0',
+  'Scramjet 2 utilities: @mercuryworkshop/scramjet-utils 0.1.0',
+  'Scramjet 2 libcurl transport: @mercuryworkshop/libcurl-transport 2.0.6',
+  'Scramjet 2 Epoxy transport: @mercuryworkshop/epoxy-transport 3.0.2',
+  'Scramjet 2.1.0 is a non-prerelease package version. The proxy engine is still subject to site and browser compatibility.'
+].join('\\n') + '\\n';
+await writeFile(resolve(output, 'SCRAMJET_VERSION.txt'), versionManifest);
 
 const indexPath = resolve(output, 'index.html');
 let index = await readFile(indexPath, 'utf8');
