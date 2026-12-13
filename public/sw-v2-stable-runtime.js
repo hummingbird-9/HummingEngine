@@ -86,7 +86,7 @@ function hummingIsBlockedAdOrTracker(target){
   const host=target.hostname.toLowerCase();
   if(hummingAdblockDomains.some(domain=>host===domain||host.endsWith('.'+domain)))return true;
   if(host==='google.com'||host==='www.google.com'){
-    return /^\\/(?:ads\\/measurement|pagead\\/)/i.test(target.pathname);
+    return /^\/(?:ads\/measurement|pagead\/)/i.test(target.pathname);
   }
   if(host==='cdn.ziffstatic.com')return target.pathname.startsWith('/pg/');
   return false;
