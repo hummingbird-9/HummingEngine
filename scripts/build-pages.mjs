@@ -124,6 +124,49 @@ for (const [target, source] of stableRuntimeFolders) {
   if (!source) throw new Error(`Could not resolve stable Scramjet runtime folder: ${target}`);
   await cp(source, resolve(output, target), { recursive: true });
 }
+
+// Repair the cookie DB schema without deleting the user's saved cookie state.
+// The controller opens this DB at version 1; an old version-1 DB missing the
+// "state" store never fires onupgradeneeded again. Version 2 safely adds it.
+for (const relativePath of [
+  'v2-controller/controller.api.js',
+  'v2-stable-controller/controller.api.js'
+]) {
+  const fullPath = resolve(output, relativePath);
+  let bundle = await readFile(fullPath, 'utf8');
+  const oldOpen = 'indexedDB.open("__scramjet_controller",1)';
+  const newOpen = 'indexedDB.open("__scramjet_controller",2)';
+  if (bundle.includes(oldOpen)) {
+    bundle = bundle.replace(oldOpen, newOpen);
+    await writeFile(fullPath, bundle);
+  } else if (!bundle.includes(newOpen)) {
+    throw new Error(`Could not find the Scramjet cookie DB opener in ${relativePath}.`);
+  }
+}
+
+// The app shell is outside the Scramjet worker scope. Its cookie jar is already
+// persisted in IndexedDB and synchronized across HummingProxy controllers via
+// BroadcastChannel. Broadcasting to every proxied iframe and waiting for an
+// acknowledgement causes a 1-second stall per cookie update on Pages.
+for (const relativePath of [
+  'v2-controller/controller.sw.js',
+  'v2-stable-controller/controller.sw.js'
+]) {
+  const fullPath = resolve(output, relativePath);
+  let bundle = await readFile(fullPath, 'utf8');
+  if (bundle.includes('sendSetCookie:async()=>{}')) continue;
+  const methodStart = bundle.indexOf('sendSetCookie:async(');
+  const methodEnd = bundle.indexOf(',"tabchannel-"+', methodStart);
+  if (methodStart < 0 || methodEnd < 0) {
+    throw new Error(`Could not find the cookie broadcast handler in ${relativePath}.`);
+  }
+  bundle = bundle.slice(0, methodStart) +
+    'sendSetCookie:async()=>{}' +
+    bundle.slice(methodEnd);
+  await writeFile(fullPath, bundle);
+}
+console.log('Applied Scramjet cookie DB migration and removed the slow all-client cookie acknowledgement fan-out.');
+
 for (const file of [
   'v2-stable-scram/scramjet.js',
   'v2-stable-scram/scramjet.wasm',
