@@ -127,7 +127,7 @@ button,.search-bar,.browser,.settings-panel,.empty-tab-form input,.viewport-navb
 .storage-reset{margin-top:15px;padding-top:13px;border-top:1px solid #71997988;display:grid;gap:8px}.storage-reset button{width:100%;background:#633326;color:#fff;border:1px solid #e0a68b}.storage-reset small{font-size:12px;color:#cee2ce;line-height:1.5}.storage-reset p{font-size:12px;margin:0;color:#f2c6b1;overflow-wrap:anywhere}
 
 /* Loading visibility and compact tab controls */
-.iframe-sandbox-container iframe.frame-pending{visibility:hidden!important;}
+.iframe-sandbox-container iframe.frame-pending{visibility:visible!important;}
 .loader{background:#091d0b!important;opacity:1!important;z-index:80;}
 .tab-strip{justify-content:flex-start;flex:1;align-items:stretch;}
 .tab-strip .tab{flex:0 1 180px;}
