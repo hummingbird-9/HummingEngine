@@ -25,35 +25,8 @@ const APP_BASE = (() => {
 })();
 const appPath = path => APP_BASE + (String(path).startsWith('/')?String(path):'/'+String(path));
 const runtimeAsset = path => {
-  const requested = new URL(path, location.origin);
-  const assetPath = requested.pathname;
-  const aliases = {
-    '/HummingEngine/v2-scram/scramjet.js':'/scramjet-runtime/v2/scramjet.js',
-    '/HummingEngine/v2-controller/controller.api.js':'/scramjet-runtime/v2/controller/controller.api.js',
-    '/HummingEngine/v2-controller/controller.inject.js':'/scramjet-runtime/v2/controller/controller.inject.js',
-    '/HummingEngine/v2-controller/controller.sw.js':'/scramjet-runtime/v2/controller/controller.sw.js',
-    '/HummingEngine/v2-utils/scramjet-utils.js':'/scramjet-runtime/v2/utils/scramjet-utils.js',
-    '/HummingEngine/v2-libcurl/index.mjs':'/scramjet-runtime/v2/libcurl/index.mjs',
-    '/HummingEngine/v2-epoxy/index.mjs':'/scramjet-runtime/v2/epoxy/index.mjs',
-    '/HummingEngine/v2-stable-scram/scramjet.js':'/scramjet-runtime/v2-stable/scramjet.js',
-    '/HummingEngine/v2-stable-scram/scramjet.wasm':'/scramjet-runtime/v2-stable/scramjet.wasm',
-    '/HummingEngine/v2-stable-controller/controller.api.js':'/scramjet-runtime/v2-stable/controller/controller.api.js',
-    '/HummingEngine/v2-stable-controller/controller.inject.js':'/scramjet-runtime/v2-stable/controller/controller.inject.js',
-    '/HummingEngine/v2-stable-controller/controller.sw.js':'/scramjet-runtime/v2-stable/controller/controller.sw.js',
-    '/HummingEngine/v2-stable-utils/scramjet-utils.js':'/scramjet-runtime/v2-stable/utils/scramjet-utils.js',
-    '/HummingEngine/v2-stable-libcurl/index.mjs':'/scramjet-runtime/v2-stable/libcurl/index.mjs',
-    '/HummingEngine/v2-stable-epoxy/index.mjs':'/scramjet-runtime/v2-stable/epoxy/index.mjs',
-    '/HummingEngine/baremux/index.mjs':'/scramjet-runtime/v1/baremux/index.mjs',
-    '/HummingEngine/baremux/worker.js':'/scramjet-runtime/v1/baremux/worker.js',
-    '/HummingEngine/libcurl/index.mjs':'/scramjet-runtime/v1/libcurl/index.mjs',
-    '/HummingEngine/epoxy/index.mjs':'/scramjet-runtime/v1/epoxy/index.mjs',
-    '/HummingEngine/v2-scram/scramjet.wasm':'/scramjet-runtime/v2/scramjet.wasm',
-    '/HummingEngine/scram/scramjet.all.js':'/scramjet-runtime/v1/scramjet.all.js',
-    '/HummingEngine/scram/scramjet.sync.js':'/scramjet-runtime/v1/scramjet.sync.js',
-    '/HummingEngine/scram/scramjet.wasm.wasm':'/scramjet-runtime/v1/scramjet.wasm.wasm'
-  };
-  const url = new URL(aliases[assetPath] || assetPath, location.origin);
-  url.searchParams.set('humming-runtime', '20261213-lowmem-adblock-cookiefix-v2');
+  const url = new URL(path, location.origin);
+  url.searchParams.set('humming-runtime', '20261213-runtime-asset-paths-first-paint-v3');
   return url.href;
 };
 const launchParams = new URLSearchParams(location.search);
@@ -88,6 +61,7 @@ let storedTabs=read('hummingproxy-tabs',[]);
 let seq=0;
 let fallbackV2=false, fallbackV2Stable=false, fallbackV1=false, fallbackStatic=false, fallbackReason='', runtimeEngine='', storageRepair='not attempted', setupFailed='';
 let staticWisp='wss://anura.pro/';
+let staticWispPromise=null;
 function syncAdblockWithServiceWorker(){
   try{
     activeServiceWorker?.postMessage({
@@ -366,10 +340,11 @@ function refreshTabMetadata(tab){
     if(rawIcon){
       const resolved=new URL(rawIcon,doc.baseURI).href;
       if(/^https?:\/\//.test(resolved)){
-        const next=resolved.startsWith(location.origin+'/')?resolved:(runtimeEngine!=='2'?appPath('/service/')+encodeURIComponent(resolved):'');
+        const isV2Engine=runtimeEngine==='2'||runtimeEngine==='2-stable';
+        const next=resolved.startsWith(location.origin+'/')?resolved:(!isV2Engine?appPath('/service/')+encodeURIComponent(resolved):'');
         if(next && next!==tab.icon){tab.icon=next;changed=true;}
       }
-    }else if(!tab.icon&&tab.url&&runtimeEngine!=='2'){
+    }else if(!tab.icon&&tab.url&&runtimeEngine!=='2'&&runtimeEngine!=='2-stable'){
       tab.icon=appPath('/service/')+encodeURIComponent(new URL('/favicon.ico',tab.url).href);changed=true;
     }
   }catch(e){logDiagnostic('metadata error',e.message||e);}
@@ -497,7 +472,7 @@ function installPopupHandling(tab){
 }
 function ensureFrame(tab){
   if(tab.frame)return;
-  if(runtimeEngine==='2'){
+  if(runtimeEngine==='2'||runtimeEngine==='2-stable'){
     const plugins=[];
     const utils=window.$scramjetUtils;
     const HttpCachePlugin=utils?.HttpCachePlugin;
@@ -645,7 +620,7 @@ async function init(){
   if(!tabs.length){current=makeTab().id;updateUI();}
   $('go').disabled=false;
   if(window.top!==window){logDiagnostic('embedded mode','iframe storage may be restricted');$('embeddedNotice').classList.remove('hidden');}
-  await refreshTor();
+  if(settings.tor)await refreshTor();else void refreshTor();
   try{
     if(!('serviceWorker'in navigator))throw Error('Service workers unavailable in this browser');
     if(settings.scramjetVersion==='static'){
@@ -802,7 +777,7 @@ async function initializeV2(variant='2'){
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)keepV2WorkerAlive();});
 }
 
-function probeWispRelay(url,timeout=3500){
+function probeWispRelay(url,timeout=1800){
   return new Promise(resolve=>{
     let settled=false,socket;
     const started=performance.now();
@@ -823,6 +798,8 @@ function probeWispRelay(url,timeout=3500){
   });
 }
 async function loadStaticWisp(){
+  if(staticWispPromise)return staticWispPromise;
+  staticWispPromise=(async()=>{
   let configured='';
   try{
     const response=await fetch(appPath('/static/wisp.txt'),{cache:'no-store'});
@@ -844,6 +821,8 @@ async function loadStaticWisp(){
   }
   staticWisp='wss://anura.pro/';
   logDiagnostic('Wisp relay check inconclusive','Neither handshake completed; trying Anura as the preferred default');
+  })();
+  return staticWispPromise;
 }
 async function initializeStatic(){
   status('Loading Static Scramjet…');
