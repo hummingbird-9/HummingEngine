@@ -1,5 +1,5 @@
-const scramjetControllerUrl = new URL('../scramjet-runtime/v2-stable/controller/controller.sw.js', self.location.href);
-scramjetControllerUrl.searchParams.set('humming-runtime', '20261213-lowmem-adblock-cookiefix-v2');
+const scramjetControllerUrl = new URL('./v2-stable-controller/controller.sw.js', self.location.href);
+scramjetControllerUrl.searchParams.set('humming-runtime', '20261213-runtime-asset-paths-first-paint-v3');
 importScripts(scramjetControllerUrl.href);
 const proxyPrefix=new URL('p/',self.registration.scope).pathname;
 

@@ -126,7 +126,7 @@
 
 #hummingProxyApp .storage-reset{margin-top:15px;padding-top:13px;border-top:1px solid #71997988;display:grid;gap:8px}#hummingProxyApp .storage-reset button{width:100%;background:#633326;color:#fff;border:1px solid #e0a68b}#hummingProxyApp .storage-reset small{font-size:12px;color:#cee2ce;line-height:1.5}#hummingProxyApp .storage-reset p{font-size:12px;margin:0;color:#f2c6b1;overflow-wrap:anywhere}
 
-#hummingProxyApp .iframe-sandbox-container iframe.frame-pending{visibility:hidden!important;}
+#hummingProxyApp .iframe-sandbox-container iframe.frame-pending{visibility:visible!important;}
 #hummingProxyApp .loader{background:#091d0b!important;opacity:1!important;z-index:80;}
 #hummingProxyApp .tab-strip{justify-content:flex-start;flex:1;align-items:stretch;}
 #hummingProxyApp .tab-strip .tab{flex:0 1 180px;}
